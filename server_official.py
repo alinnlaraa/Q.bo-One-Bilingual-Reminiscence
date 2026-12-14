@@ -36,11 +36,11 @@ for port in PORTS_TO_FREE:
         print(f"[AUTO-KILL] Error freeing port {port}: {e}")
 
 
-from brain.controller_async_de import BrainController  # your existing module
+from brain.controller_async_de import BrainController  # # [SETUP] controller_async_de = German, controller_async_tr = Turkish
 
 HOST = "0.0.0.0"
 PORT = 50007
-
+USER_NAME = "<USER_NAME>"  # [SETUP] name the robot uses to address the user
 # ---------------------------------------------------------
 # Command bytes for QBO client (LED + shutdown)
 # ---------------------------------------------------------
@@ -82,7 +82,8 @@ STOP_PHRASES_TR = [
 brain = BrainController(
     stt_model="base",
     stt_device="cuda",
-    language="de" #turkish tr / german de
+    language="de", # [SETUP] "de" or "tr", must match the import above
+    user_name=USER_NAME,
 )
 
 # ---------------------------------------------------------
@@ -148,7 +149,7 @@ def send_audio_to_qbo(qbo_ip, wav_path, conn_to_qbo_client, vad_muted):
 def airhug_vad_loop(audio_queue, stop_event, vad_muted):
     SAMPLE_RATE = 16000
     BLOCK_SIZE = 2000          # 0.25 s per block
-    SILENCE_THRESHOLD = 0.03   # tune upward if needed
+    SILENCE_THRESHOLD = 0.03   # [SETUP] loudness counted as speech; raise in noisy rooms
     SILENCE_DURATION = 2.5     # seconds of silence to end utterance
     MIN_AUDIO_DURATION = 1   # ignore very short blips
     COOLDOWN = 0.5             # pause before next utterance
@@ -163,7 +164,7 @@ def airhug_vad_loop(audio_queue, stop_event, vad_muted):
 
     cmd = [
         "arecord",
-        "-D", "plughw:A21,0",
+        "-D", "plughw:A21,0", # [SETUP] USB microphone card name from \arecord -l``
         "-f", "S16_LE",
         "-r", str(SAMPLE_RATE),
         "-c", "1",
@@ -251,7 +252,7 @@ def airhug_vad_loop(audio_queue, stop_event, vad_muted):
 # Main state machine
 # ---------------------------------------------------------
 def main():
-    qbo_ip = "qbo.local"
+    qbo_ip = "qbo.local" # [SETUP] robot name or IP, e.g. qbo.local
 
     audio_queue = queue.Queue()
     stop_event = threading.Event()
@@ -287,8 +288,8 @@ def main():
         # GREETING
         # -------------------------
         greeting_text = (
-            "Hallo, Dilek! Schön, dass du da bist. "
-            "Wenn du bereit bist, sag einfach: Ich bin bereit."
+            f"Hallo, {USER_NAME}! Schön, dass du da bist. " # [SETUP] Translate to Turkish for TR
+            "Wenn du bereit bist, sag einfach: Ich bin bereit." # [SETUP] Translate to Turkish for TR
 
         )
         greeting_wav = brain.tts.speak(greeting_text)
@@ -339,11 +340,11 @@ def main():
                 if mode == "WAKE":
                     print("[WAKE]", text)
 
-                    if fuzzy_match(text, WAKE_PHRASES_DE):
+                    if fuzzy_match(text, WAKE_PHRASES_DE): # [SETUP] WAKE_PHRASES_TR for Turkish
                         vad_muted.set()
                         conn.sendall(CMD_THINKING)
 
-                        ack_text = "Ich höre zu. Wie geht es dir? Über was möchtest du sprechen?"
+                        ack_text = "Ich höre zu. Wie geht es dir? Über was möchtest du sprechen?" # [SETUP] Translate to Turkish for TR
                         ack_wav = brain.tts.speak(ack_text)
                         convert_for_qbo(ack_wav)
                         send_audio_to_qbo(qbo_ip, ack_wav, conn, vad_muted)
@@ -358,11 +359,11 @@ def main():
                 # -------------------------
                 print("[CHAT]", text)
 
-                if fuzzy_match(text, STOP_PHRASES_DE):
+                if fuzzy_match(text, STOP_PHRASES_DE): # [SETUP] STOP_PHRASES_TR for Turkish
                     vad_muted.set()
                     conn.sendall(CMD_THINKING)
 
-                    bye_text = "Auf Wiedersehen, Dilek. Bis zu unserem nächsten Gespräch."
+                    bye_text = f"Auf Wiedersehen, {USER_NAME}. Bis zu unserem nächsten Gespräch." # [SETUP] Translate to Turkish for TR
                     bye_wav = brain.tts.speak(bye_text)
                     convert_for_qbo(bye_wav)
                     send_audio_to_qbo(qbo_ip, bye_wav, conn, vad_muted)
@@ -397,7 +398,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:
-        with open("/home/qbo_project_final/server_official_crash.log", "a") as f:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "server_official_crash.log"), "a") as f:
             f.write("Server crashed:\n")
             f.write(traceback.format_exc())
         raise
