@@ -2,6 +2,7 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import os
 
 class PiperTTS:
     def __init__(self, model_path, device="cpu"):
@@ -17,7 +18,7 @@ class PiperTTS:
             
         tmp_wav = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
 
-        PIPER_BIN = "/home/qbo_project_final/venv-qbo/bin/piper"
+        PIPER_BIN = os.path.join(os.path.dirname(sys.executable), "piper")
 
         cmd = [
             PIPER_BIN,
