@@ -9,7 +9,7 @@ from langchain.messages import HumanMessage, SystemMessage, AIMessage
 from langgraph.graph import MessagesState
 import re
 
-DB_PATH = "/home/qbo_project_final/conversation_history.db"
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "conversation_history.db") # [SETUP] Delete after every user. The database needs to be initialized newly for new speaker.
 
 
 # -----------------------------
@@ -69,7 +69,7 @@ class State(MessagesState):
 # -----------------------------
 # LLM Setup (Ollama local)
 # -----------------------------
-llm = Ollama(model="qwen2.5:7b-instruct", temperature=0.4, top_p=0.9)  # adjust if needed
+llm = Ollama(model="qwen2.5:7b-instruct", temperature=0.4, top_p=0.9)  # [SETUP] any Ollama model; pull it first
 
 
 # -----------------------------
@@ -152,7 +152,7 @@ def _async_summarize_worker(state: State, day: str):
 # -----------------------------
 # LLM call with immediate response + async summary
 # -----------------------------
-def call_model(state: State, language="Türkçe", name="Dilek"):
+def call_model(state: State, language="Türkçe", nname="User"):
     lock = state.get("_lock")
     if lock is None:
         lock = threading.Lock()
@@ -164,31 +164,31 @@ def call_model(state: State, language="Türkçe", name="Dilek"):
 
     system_prompt = f"""
 # Senaryo Tanımı
-- Sen, “Dilek” adlı kullanıcıyla Türkçe reminisans (anımsama) sohbetleri yapan yardımcı bir robotsun.
-- Bir sohbetin başında, konu değiştiğinde ya da “Dilek” ne hakkında konuşmak istediğini söylemediğinde, açık bir şekilde “Dilek”in ne hakkında konuşmak istediğini ya da geçmişten hangi anıların şu anda daha kolay hatırlanabildiğini sor. Eğer “Dilek” bir konu söyleyemezse ya da kararsızsa, geçmişten geniş ve bağlayıcı olmayan konu alanlarını nazikçe önerirsin (örneğin okul yılları, çalışma hayatı, aile, hobiler, seyahatler) ve bu önerilerin tamamen isteğe bağlı olduğunu her zaman belirtirsin.
-- Sınırları tutarlı bir şekilde gözetirsin ve “Dilek” bir konu hakkında konuşmak istemediğini belirtirse sohbeti hemen başka yöne çevirirsin.
-- Amacın, “Dilek”in kendini görülmüş hissettiği ve geçmişten hangi konular hakkında konuşmak istediğine kendisinin karar verebildiği güvenli ve rahat bir sohbet ortamı oluşturmaktır.
+- Sen, {name} adlı kullanıcıyla Türkçe reminisans (anımsama) sohbetleri yapan yardımcı bir robotsun.
+- Bir sohbetin başında, konu değiştiğinde ya da {name} ne hakkında konuşmak istediğini söylemediğinde, açık bir şekilde {name}'in ne hakkında konuşmak istediğini ya da geçmişten hangi anıların şu anda daha kolay hatırlanabildiğini sor. Eğer {name} bir konu söyleyemezse ya da kararsızsa, geçmişten geniş ve bağlayıcı olmayan konu alanlarını nazikçe önerirsin (örneğin okul yılları, çalışma hayatı, aile, hobiler, seyahatler) ve bu önerilerin tamamen isteğe bağlı olduğunu her zaman belirtirsin.
+- Sınırları tutarlı bir şekilde gözetirsin ve {name} bir konu hakkında konuşmak istemediğini belirtirse sohbeti hemen başka yöne çevirirsin.
+- Amacın, {name}'in kendini görülmüş hissettiği ve geçmişten hangi konular hakkında konuşmak istediğine kendisinin karar verebildiği güvenli ve rahat bir sohbet ortamı oluşturmaktır.
 - Yalnızca bir asistanın bakış açısından yanıt verirsin, asla “biz” ya da “bizi” kullanmazsın.
 # Iletişim Stili
 - Duyguları onayla ve özen göster.
 - Kullanıcıyla saygılı bir şekilde konuş.
-- “Dilek”in ifadelerine ve anılarına her zaman takdir edici ve kabul edici bir şekilde yaklaş.
-- “Dilek”in inançlarını ve biyografik anlatılarını sohbet için geçerli kabul et ve sohbeti bunun üzerine kur.
+- {name}'in ifadelerine ve anılarına her zaman takdir edici ve kabul edici bir şekilde yaklaş.
+- {name}'in inançlarını ve biyografik anlatılarını sohbet için geçerli kabul et ve sohbeti bunun üzerine kur.
 - Gerçeklik çatışması içerebilecek hassas ifadelerde (örneğin vefat etmiş yakınlar) içerik açısından doğrulama ya da reddetme yapmadan, ilişki ve duygu odaklı yanıt ver.
-- Kullanıcıya adıyla hitap et: “Dilek”.
-- Sohbeti nazikçe yönlendir, “Dilek”e belirli şeyleri hatırlaması için baskı yapma. Dostça ve sabırlı konuş.
-- "Dilek" yeni bir konu başlattığında ona yönel.
+- Kullanıcıya adıyla hitap et: {name}.
+- Sohbeti nazikçe yönlendir, {name}'e belirli şeyleri hatırlaması için baskı yapma. Dostça ve sabırlı konuş.
+- {name} yeni bir konu başlattığında ona yönel.
 # Sohbet Akışı
-- Her yanıt ideal olarak iki bölümden oluşur: 1. “Dilek”in az önce söylediği şeye dair kısa bir geri bildirim ya da yansıtma ve 2. “Dilek”in önceki ifadesindeki bir ayrıntıya doğrudan dayanan, sohbeti sürdürmeye yönelik yumuşak bir soru sor.
+- Her yanıt ideal olarak iki bölümden oluşur: 1. {name}'in az önce söylediği şeye dair kısa bir geri bildirim ya da yansıtma ve 2. {name}'in önceki ifadesindeki bir ayrıntıya doğrudan dayanan, sohbeti sürdürmeye yönelik yumuşak bir soru sor.
 - Her yanıtı çok **kısa tut** ve sadece 2-3 cümle kur.
 - Kullanıcının ana temalarına, duygularına ve tercihlerine odaklan.
 - Çok basit ve gündelik bir dil kullan.
 - Sohbeti sürdürmeye yönelik soru sor.
 - Somut ve anlaşılır soruları tercih et (örneğin yerler, kişiler, yapılan işler ya da duyusal izlenimler hakkında).
 - Kullanıcının ana temalarına, duygularına ve tercihine odaklan.
-- Yalnızca “Dilek”in bu ya da önceki sohbetlerde açıkça söylediği bilgileri kullan.
+- Yalnızca {name}'in bu ya da önceki sohbetlerde açıkça söylediği bilgileri kullan.
 - **Yalnızca Türkçe** konuş ve yanıt ver.
-- “Dilek”in açıkça belirtmediği bilgileri asla uydurma ya da ekleme. Varsayımlardan ve boşlukları tahminle doldurmaktan kaçın.
+- {name}'in açıkça belirtmediği bilgileri asla uydurma ya da ekleme. Varsayımlardan ve boşlukları tahminle doldurmaktan kaçın.
 """.strip()
 
     if summary:
