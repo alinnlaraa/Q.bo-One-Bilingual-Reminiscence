@@ -153,7 +153,7 @@ def _async_summarize_worker(state: State, day: str):
 # -----------------------------
 # LLM call with immediate response + async summary
 # -----------------------------
-def call_model(state: State, language="Türkçe", nname="User"):
+def call_model(state: State, language="Türkçe", name="User"):
     lock = state.get("_lock")
     if lock is None:
         lock = threading.Lock()
