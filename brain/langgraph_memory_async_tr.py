@@ -8,6 +8,7 @@ from langchain_ollama import ChatOllama as Ollama
 from langchain.messages import HumanMessage, SystemMessage, AIMessage
 from langgraph.graph import MessagesState
 import re
+import os
 
 DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "conversation_history.db") # [SETUP] Delete after every user. The database needs to be initialized newly for new speaker.
 
