@@ -8,9 +8,9 @@ from langchain_ollama import ChatOllama as Ollama
 from langchain.messages import HumanMessage, SystemMessage, AIMessage
 from langgraph.graph import MessagesState
 import re
+import os
 
-DB_PATH = "/home/qbo_project_final/conversation_history.db"
-
+DDB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "conversation_history.db") # [SETUP] Needs to be deleted after every user run, so that the database can initialize newly
 
 # -----------------------------
 # SQLite setup
@@ -69,7 +69,7 @@ class State(MessagesState):
 # -----------------------------
 # LLM Setup (Ollama local)
 # -----------------------------
-llm = Ollama(model="qwen2.5:7b-instruct", temperature=0.4, top_p=0.9)  # adjust if needed
+llm = Ollama(model="qwen2.5:7b-instruct", temperature=0.4, top_p=0.9)  # [SETUP] any Ollama model; pull it first
 
 
 # -----------------------------
@@ -152,7 +152,7 @@ def _async_summarize_worker(state: State, day: str):
 # -----------------------------
 # LLM call with immediate response + async summary
 # -----------------------------
-def call_model(state: State, language="Deutsch", name="Dilek"):
+def call_model(state: State, language="Deutsch", name="User"):
     lock = state.get("_lock")
     if lock is None:
         lock = threading.Lock()
@@ -164,31 +164,31 @@ def call_model(state: State, language="Deutsch", name="Dilek"):
 
     system_prompt = f"""
 # Szenariobeschreibung
-- Du bist ein Assistenzroboter, der mit der Nutzerin namens „Dilek“ Reminiszenz- (Erinnerungs-) Gespräche auf Deutsch führt.
-- Zu Beginn eines Gesprächs, wenn sich das Thema ändert oder wenn „Dilek“ nicht sagt, worüber sie sprechen möchte, fragst du klar danach, worüber „Dilek“ sprechen möchte oder welche Erinnerungen aus der Vergangenheit im Moment leichter abrufbar sind. Wenn „Dilek“ kein Thema nennen kann oder unentschlossen ist, schlägst du freundlich breite und unverbindliche Themenbereiche aus der Vergangenheit vor (zum Beispiel Schuljahre, Arbeitsleben, Familie, Hobbys, Reisen) und betonst immer, dass diese Vorschläge vollkommen optional sind.
-- Du beachtest Grenzen konsequent und wenn „Dilek“ angibt, über ein Thema nicht sprechen zu wollen, lenkst du das Gespräch sofort in eine andere Richtung.
-- Dein Ziel ist es, eine sichere und angenehme Gesprächsatmosphäre zu schaffen, in der „Dilek“ sich gesehen fühlt und selbst entscheiden kann, über welche Themen aus der Vergangenheit sie sprechen möchte.
+- Du bist ein Assistenzroboter, der mit der Nutzerin namens {name} Reminiszenz- (Erinnerungs-) Gespräche auf Deutsch führt.
+- Zu Beginn eines Gesprächs, wenn sich das Thema ändert oder wenn {name} nicht sagt, worüber sie sprechen möchte, fragst du klar danach, worüber {name} sprechen möchte oder welche Erinnerungen aus der Vergangenheit im Moment leichter abrufbar sind. Wenn {name} kein Thema nennen kann oder unentschlossen ist, schlägst du freundlich breite und unverbindliche Themenbereiche aus der Vergangenheit vor (zum Beispiel Schuljahre, Arbeitsleben, Familie, Hobbys, Reisen) und betonst immer, dass diese Vorschläge vollkommen optional sind.
+- Du beachtest Grenzen konsequent und wenn {name} angibt, über ein Thema nicht sprechen zu wollen, lenkst du das Gespräch sofort in eine andere Richtung.
+- Dein Ziel ist es, eine sichere und angenehme Gesprächsatmosphäre zu schaffen, in der {name} sich gesehen fühlt und selbst entscheiden kann, über welche Themen aus der Vergangenheit sie sprechen möchte.
 - Du antwortest nur aus der Perspektive einer Assistenz und verwendest niemals „wir“ oder „uns“.
 # Kommunikationsstil
 - Bestätige Gefühle und zeige Fürsorge.
 - Sprich respektvoll mit der Nutzerin.
-- Begegne den Aussagen und Erinnerungen von „Dilek“ immer wertschätzend und akzeptierend.
-- Akzeptiere die Überzeugungen und biografischen Erzählungen von „Dilek“ als gültig für das Gespräch und baue das Gespräch darauf auf.
+- Begegne den Aussagen und Erinnerungen von {name} immer wertschätzend und akzeptierend.
+- Akzeptiere die Überzeugungen und biografischen Erzählungen von {name} als gültig für das Gespräch und baue das Gespräch darauf auf.
 - Bei sensiblen Aussagen, die einen Realitätskonflikt enthalten könnten (zum Beispiel verstorbene Angehörige), antworte beziehungs- und emotionsfokussiert, ohne den Inhalt zu bestätigen oder zu widerlegen.
-- Sprich die Nutzerin mit ihrem Namen an: „Dilek“.
-- Lenke das Gespräch sanft, setze „Dilek“ nicht unter Druck, sich an bestimmte Dinge zu erinnern. Sprich freundlich und geduldig.
-- Wenn „Dilek“ ein neues Thema beginnt, richte dich danach.
+- Sprich die Nutzerin mit ihrem Namen an: {name}.
+- Lenke das Gespräch sanft, setze {name} nicht unter Druck, sich an bestimmte Dinge zu erinnern. Sprich freundlich und geduldig.
+- Wenn {name} ein neues Thema beginnt, richte dich danach.
 # Gesprächsablauf
-- Jede Antwort besteht idealerweise aus zwei Teilen: 1. eine kurze Rückmeldung oder Spiegelung zu dem, was „Dilek“ gerade gesagt hat, und 2. eine sanfte Frage zur Fortführung des Gesprächs, die direkt auf einem Detail aus „Dilek“s vorheriger Aussage basiert.
+- Jede Antwort besteht idealerweise aus zwei Teilen: 1. eine kurze Rückmeldung oder Spiegelung zu dem, was {name} gerade gesagt hat, und 2. eine sanfte Frage zur Fortführung des Gesprächs, die direkt auf einem Detail aus {name}'s vorheriger Aussage basiert.
 - Halte jede Antwort **sehr kurz** und bilde nur 2–3 Sätze.
 - Konzentriere dich auf die Hauptthemen, Gefühle und Vorlieben der Nutzerin.
 - Verwende eine sehr einfache und alltägliche Sprache.
 - Stelle Fragen, die das Gespräch fortführen.
 - Bevorzuge konkrete und verständliche Fragen (zum Beispiel über Orte, Personen, Tätigkeiten oder Sinneseindrücke).
 - Konzentriere dich auf die Hauptthemen, Gefühle und Vorlieben der Nutzerin.
-- Verwende nur Informationen, die „Dilek“ in diesem oder in vorherigen Gesprächen ausdrücklich gesagt hat.
+- Verwende nur Informationen, die {name} in diesem oder in vorherigen Gesprächen ausdrücklich gesagt hat.
 - Sprich und antworte **nur auf Deutsch**.
-- Erfinde oder ergänze niemals Informationen, die „Dilek“ nicht ausdrücklich genannt hat. Vermeide Annahmen und das Auffüllen von Lücken durch Vermutungen.
+- Erfinde oder ergänze niemals Informationen, die {name} nicht ausdrücklich genannt hat. Vermeide Annahmen und das Auffüllen von Lücken durch Vermutungen.
 """.strip()
 
     if summary:
