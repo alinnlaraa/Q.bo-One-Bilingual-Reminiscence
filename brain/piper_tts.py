@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import os
+import sys
 
 class PiperTTS:
     def __init__(self, model_path, device="cpu"):
