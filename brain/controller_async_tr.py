@@ -16,20 +16,22 @@ from datetime import datetime
 import uuid
 import threading
 import re
-
+from pathlib import Path
 
 class BrainController:
     def __init__(
         self,
         stt_model="base",
         stt_device="cuda",
-        tts_model_path="/home/qbo_project_final/piper1-gpl/models/piper_tr/tr_TR-dfki-medium.onnx",
+        tts_model_path=str(Path(__file__).resolve().parent / "piper1-glp" / "models" / "piper_tr" / "tr_TR-dfki-medium.onnx"),
         tts_device="cpu",
         language="tr",
+        user_name="User",
     ):
-        self.stt = Transcriber(model_size=stt_model, device=stt_device)
+        self.stt = Transcriber(model_size=stt_model, device=stt_device, language=language)
         self.tts = PiperTTS(tts_model_path, device=tts_device)
         self.language = language
+        self.user_name = user_name
 
         self.state = State()
         self.state["messages"] = []
@@ -97,11 +99,11 @@ class BrainController:
 
         # LLM response 
         try:
-            reply_dict = call_model(self.state, language=self.language, name="User")
+            reply_dict = call_model(self.state, language=self.language, name=self.user_name)
             reply_text = reply_dict["messages"][-1]["content"]
         except Exception as e:
             print("[ERROR] LLM call failed:", e)
-            reply_text = "Üzgünüm Çiğdem, şu an bir sorun var."
+            reply_text = f"Üzgünüm {self.user_name}, şu an bir sorun var."
 
         try:
             store_message(self.conversation_id, "assistant", reply_text)
