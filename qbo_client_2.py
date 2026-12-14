@@ -12,7 +12,7 @@ import threading
 
 from controller.QboController import Controller
 
-SERVER_IP = "Linux-PC.local"  # Mini PC IP
+SERVER_IP = "<PC_HOSTNAME_OR_IP>"  # [SETUP] workstation name or IP, e.g. my-pc.local or 192.268.x.xx
 PORT = 50007
 
 # -------------------------------------------------
