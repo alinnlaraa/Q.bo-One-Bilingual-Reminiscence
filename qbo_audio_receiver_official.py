@@ -20,7 +20,7 @@ def play_audio(audio_bytes, conn):
         tmp.flush()
         tmp.close()
         # Blocking call: returns when playback finishes
-        subprocess.run(["aplay", "-D", "plughw:1,0", tmp.name])
+        subprocess.run(["aplay", "-D", "plughw:1,0", tmp.name]) # [SETUP] Q.bo speaker as card,device from `aplay -l`; 1,0 on OpenQbo V3
         # Optional: small buffer to ensure ALSA drains completely
         time.sleep(0.2)
     finally:
